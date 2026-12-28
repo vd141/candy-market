@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candy market game</title>
+<meta name="description" content="Run a candy stall from September to May. Borrow or save, set your prices, advertise and climb the leaderboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fcedf2,#1a1216);--ink:light-dark(#26141c,#fbeef3);--card:light-dark(#fff,#271b21);--line:light-dark(#a98494,#866875);--soft:light-dark(#fcedf2,#3b2831);--hot:light-dark(#c9184a,#ff7a9c);--onhot:light-dark(#fff,#2b0a12);--bar:var(--card);--onbar:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Outfit,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+p{margin:0;max-width:66ch}
+button{font:600 17px/1.3 Outfit,system-ui,sans-serif;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:start}
+button:hover:not(:disabled){background:var(--soft)}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+button.go:hover:not(:disabled){filter:brightness(1.1);background:var(--hot)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+input[type=number]{font:600 17px Outfit,system-ui,sans-serif;height:46px;width:110px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--bar);color:var(--onbar);padding:12px max(4vw,16px)}
+header>div{max-width:1160px;margin:auto}
+.top{justify-content:space-between}
+.top h1{font-size:22px}
+.top button{background:transparent;color:var(--onbar);border-color:var(--line);min-height:44px;padding:6px 14px;font-size:15px}
+.top button:hover{background:var(--soft)!important}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 20px;margin-top:12px}
+#stats div{font-size:14px}
+#stats .num{display:block;font-size:22px;color:var(--hot)}
+</style>
+<header><div>
+  <div class="row top"><h1>Candy market</h1><div class="row"><button id="mute" type="button">Music: on</button><button id="openlb" type="button" aria-haspopup="dialog" hidden>Leaderboard</button><button id="openset" type="button">Settings</button></div></div>
+  <div id="stats" hidden></div>
+</div></header>
+<style>
+main{max-width:1160px;margin:auto;padding:clamp(18px,3vw,36px) max(16px,2vw) 60px;display:grid;gap:22px;align-items:start}
+main.play{grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main.play{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+.card{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,30px);display:grid;gap:16px}
+.card h2{font-size:clamp(27px,4.4vw,40px)}
+.card h3{font-size:20px}
+.card>button{justify-self:start}
+.side{display:grid;gap:22px}
+.when{font-weight:800;color:var(--hot)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-weight:500}
+.note.bad{background:var(--hot);color:var(--onhot)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.choices button{display:grid;gap:4px;align-content:start;padding:16px}
+.choices small{font-size:15px;font-weight:500}
+.choices b{font:700 20px/1.15 Outfit,system-ui,sans-serif}
+button[aria-pressed=true]{background:var(--soft);box-shadow:0 0 0 3px var(--hot);border-color:var(--hot)}
+.big{font-size:34px;min-width:3.4em;text-align:center}
+.pick{display:grid;gap:4px;align-content:space-between;padding:14px;border:2px solid var(--line);border-radius:12px}
+.pick.on{background:var(--soft);box-shadow:0 0 0 3px var(--hot);border-color:var(--hot)}
+.pick>div{display:grid;gap:4px}
+.pick>.row{display:flex;gap:6px;margin-top:8px}
+.choices .pick button{display:block;padding:10px 12px;text-align:center}
+.pick .big{font-size:24px;min-width:1.8em}
+.kind{display:grid;gap:12px}
+.kind+.kind{border-top:1px solid color-mix(in srgb,var(--line) 35%,transparent);padding-top:18px}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0}
+dt{font-weight:500}dd{margin:0;font-weight:800;text-align:end;font-variant-numeric:tabular-nums}
+.odds{display:grid;gap:6px;font-size:16px}
+.odds div{display:grid;grid-template-columns:8.2em minmax(0,1fr) 3.2em;gap:10px;align-items:center}
+.odds i{display:block;height:14px;border-radius:7px;background:var(--hot);min-width:3px}
+.odds b{text-align:end}
+#feed{list-style:none;margin:0;padding:0;font-size:15px}
+#feed li{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
+#feed li:first-child{border:0;font-weight:800}
+#feed span:last-child{font-variant-numeric:tabular-nums}
+#board{width:100%;border-collapse:collapse;font-size:16px}
+#board th{font-weight:700;font-size:14px;text-align:end;padding:0 0 6px 8px;vertical-align:bottom}
+#board td{padding:9px 0 9px 8px;text-align:end;font-variant-numeric:tabular-nums;border-top:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
+#board th:nth-child(-n+2),#board td:nth-child(-n+2){text-align:start}
+#board :is(th,td):first-child{padding-left:4px;width:2em}
+#board td:nth-child(2){overflow-wrap:anywhere;font-weight:800}
+#board td:nth-child(3){font-weight:800}
+#board small{display:block;font-size:13px;font-weight:500}
+#board .me td{background:var(--soft)}
+@media(min-width:900px){main.home{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-width:480px){#board{font-size:14px}#board th{font-size:13px}#board :is(th,td){padding-left:5px}#board :is(th,td):first-child{width:1.4em}}
+#nick{font:600 17px Outfit,system-ui,sans-serif;height:46px;width:min(220px,100%);padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.home .row>button{flex:1 1 100%;text-align:center}
+.home .row>button.go{font-size:clamp(21px,2.6vw,26px);font-weight:700;min-height:76px;padding:18px 24px;border-radius:18px;margin-top:8px;transition:transform .15s,filter .15s}
+.home .row>button.go:hover{transform:translateY(-2px)}
+.home .row>button.go:active{transform:scale(.98)}
+.quiet{opacity:.85;font-size:15px}
+</style>
+<main id="app"></main>
+<style>
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#1a1216b8}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog h2{font-size:28px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.f label{font-weight:800}.f small{font-size:14px;grid-column:1/-1}
+.f input[type=range]{grid-column:1/-1}
+#lb .card{padding:24px 24px 0;border-radius:0}
+#lb h3{font-size:28px}
+.err{color:var(--hot);font-weight:800}.err:empty{display:none}
+</style>
+<dialog id="lb" aria-label="Leaderboard"><div id="lbbody"></div><form method="dialog"><div class="row"><button class="go" type="submit">Back to the game</button></div></form></dialog>
+<dialog id="set" aria-labelledby="seth"><form method="dialog" id="setform" novalidate>
+  <h2 id="seth">Settings</h2>
+  <div class="f"><label for="vol">Music volume</label><b id="volv"></b><input type="range" id="vol" min="0" max="100"></div>
+  <p class="note" id="lock" hidden>Changes below apply to your next game.</p>
+  <div class="f"><label for="cash">Starting cash ($)</label><input type="number" id="cash" min="30" max="500" step="1"><small>At least $30, enough for any box.</small></div>
+  <div class="f"><label for="loan">Loan size ($)</label><input type="number" id="loan" min="60" max="5000" step="5"><small>At least twice the starting cash.</small></div>
+  <div class="f"><label for="rate">Daily interest rate (%)</label><input type="number" id="rate" min="0" max="5" step="0.05"><small id="ratev"></small></div>
+  <div class="f"><label for="tear">Chance the box tears</label><b id="tearv"></b><input type="range" id="tear" min="0" max="100" step="1"></div>
+  <div class="f"><label for="wknd">Sell on weekends</label><input type="checkbox" id="wknd"></div>
+  <div class="f"><label for="odds">Show the odds before I decide</label><input type="checkbox" id="odds"></div>
+  <p class="err" id="err" role="alert"></p>
+  <div class="row"><button class="go" id="setok" type="submit">Save settings</button><button type="button" id="defs">Restore defaults</button><button type="button" id="quit">Abandon this game</button></div>
+</form></dialog>
+<script>
+{
+/* ---------- tuning: everything you might want to balance lives here ---------- */
+const DEF={cash:40,loan:150,rate:.1,tear:30,wknd:false,odds:true,vol:35};
+const T={
+  perBox:24,
+  term:3,              // months until a new loan is due
+  pMax:.34,            // best possible daily chance for one candy
+  peak:.95,            // price/cost ratio where the chance is highest
+  lowWidth:.28,        // how quickly "too cheap" kills trust
+  limit0:1.45,limitAd:1.5, // price/cost where the chance halves: no ads, extra with full ads
+  adDays:7,            // ad days to reach about 63% of full effect
+  maxAds:7,            // longest single campaign, in school days
+  adCost:1,            // dollars per ad day for the whole stall, paid when the campaign starts
+  adBase:.6,           // share of demand you get with no ads
+  sourWarm:.5,         // months at least this warm (Sep, Oct, Apr, May) boost sour straws
+  sourUp:1.2,          // sour boost in those months with 1 ad day
+  sourStep:.05,        // extra boost for each further ad day, up to maxAds
+  tornMin:.2,tornMax:.5, // share of the delivery lost if the box tears
+  missX:1.5,           // rate multiplier for a missed payment
+  topUpX:2,            // rate multiplier for borrowing while still in debt
+  capX:4,              // the rate never passes this many times the starting rate
+  capMin:.01           // ...or this daily rate, whichever is higher
+};
+const C={
+  cb:{name:'Milk chocolate bar',many:'milk chocolate bars',tier:'Basic',kind:'choc',box:18,pull:1},
+  cp:{name:'Macadamia chocolate bar',many:'macadamia bars',tier:'Premium',kind:'choc',box:30,pull:.88},
+  sb:{name:'Sour Punch straws',many:'packs of Sour Punch straws',tier:'Basic',kind:'sour',box:16,pull:1},
+  sp:{name:'YumEarth sour straws',many:'packs of YumEarth straws',tier:'Premium',kind:'sour',box:28,pull:.88}
+};
+// 0 = coldest month, 1 = warmest, by calendar month
+const WARM=[0,.1,.35,.6,.85,1,1,1,.8,.5,.25,.1];
+const cheapest=Math.min(...Object.values(C).map(c=>c.box));
+
+/* ---------- calendar (whole UTC day numbers) ---------- */
+const dn=(y,m,d)=>Date.UTC(y,m,d)/864e5, dt=n=>new Date(n*864e5);
+const wd=n=>dt(n).getUTCDay(), mon=n=>dt(n).getUTCMonth();
+const fmtD=(n,o={weekday:'long',month:'long',day:'numeric',year:'numeric'})=>dt(n).toLocaleDateString('en-US',{...o,timeZone:'UTC'});
+const short=n=>fmtD(n,{weekday:'short',month:'short',day:'numeric'});
+const nth=(y,m,w,k)=>{const f=dn(y,m,1);return f+(w-wd(f)+7)%7+7*(k-1)};
+const lastMon=(y,m)=>{const l=dn(y,m+1,0);return l-(wd(l)+6)%7};
+function calendar(y){
+  const h={},put=(n,name)=>{h[n]=name;if(wd(n)===6)h[n-1]=name+' (observed)';if(wd(n)===0)h[n+1]=name+' (observed)'};
+  h[nth(y,8,1,1)]='Labor Day';h[nth(y,9,1,2)]='Columbus Day';put(dn(y,10,11),'Veterans Day');
+  h[nth(y,10,4,4)]='Thanksgiving';
+  const xm=dn(y,11,25),b=xm-(wd(xm)+6)%7;for(let i=0;i<14;i++)h[b+i]='Winter break';
+  h[xm]='Christmas Day';h[dn(y+1,0,1)]="New Year's Day";
+  h[nth(y+1,0,1,3)]='Martin Luther King Jr. Day';h[nth(y+1,1,1,3)]="Presidents' Day";h[lastMon(y+1,4)]='Memorial Day';
+  const ok=n=>!h[n]&&wd(n)%6;
+  let s=dn(y,8,1);while(!(ok(s)&&ok(s+1)&&ok(s+2)))s++;
+  let e=dn(y+1,4,31);while(!ok(e))e--;
+  return{h,s,e};
+}
+let cal=null;
+const closed=n=>cal.h[n]||(!G.P.wknd&&wd(n)%6===0?'Weekend':'');
+const nextMonth=(n,k=1)=>{const d=dt(n),y=d.getUTCFullYear(),m=d.getUTCMonth()+k;return Math.min(dn(y,m,d.getUTCDate()),dn(y,m+1,0))};
+
+/* ---------- odds ---------- */
+const adPow=d=>1-Math.exp(-d/T.adDays);
+const season=(kind,n)=>kind==='choc'?1.15-.6*WARM[mon(n)]:.55+.6*WARM[mon(n)];
+const sourBoost=(kind,ads,n)=>kind==='sour'&&WARM[mon(n)]>=T.sourWarm?T.sourUp+T.sourStep*(Math.max(1,Math.min(T.maxAds,ads))-1):1;
+function chance(id,price,ads,n){
+  const c=C[id],r=price/(c.box/T.perBox),A=adPow(ads);
+  let g;
+  if(r<=T.peak)g=Math.exp(-(((r-T.peak)/T.lowWidth)**2));
+  else g=Math.exp(-Math.LN2*((r-T.peak)/(T.limit0+T.limitAd*A-T.peak))**2.5);
+  return Math.min(.95,T.pMax*g*(T.adBase+(1-T.adBase)*A)*season(c.kind,n)*c.pull*sourBoost(c.kind,ads,n));
+}
+const draw=(n,p)=>{let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k};
+
+/* ---------- state ---------- */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let playing=false,booted=false;
+const old=load('candy.settings',{})||{};
+if(!old.v&&old.rate===.5)delete old.rate; // saved under the earlier 0.5% default
+let S={...DEF,...old,v:2}, G=load('candy.game',null);
+const $=i=>document.getElementById(i);
+const usd=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=(x,d=0)=>(x*100).toFixed(d).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')+'%';
+const rp=x=>pct(x,3);
+const cents=x=>Math.round(x*100)/100;
+const plural=(n,a,b=a+'s')=>n.toLocaleString('en-US')+' '+(n===1?a:b);
+const unit=k=>C[k].box/T.perBox;
+const list=a=>new Intl.ListFormat('en-US').format(a);
+const held=()=>Object.keys(C).filter(k=>G.inv[k]?.n>0);
+const count=(k,n)=>`${n.toLocaleString('en-US')} ${n===1?C[k].many.replace(/^packs/,'pack').replace(/bars$/,'bar'):C[k].many}`;
+const cartN=()=>Object.keys(C).reduce((s,k)=>s+(G.cart[k]||0),0);
+const cartCost=()=>Object.keys(C).reduce((s,k)=>s+C[k].box*(G.cart[k]||0),0);
+const room=k=>Math.floor((G.cash-cartCost())/C[k].box);
+
+function newGame(){
+  const y=new Date().getFullYear()-2;cal=calendar(y);
+  G={P:{...S},y,day:cal.s,level:1,phase:'fund',cash:0,debt:0,rate:S.rate/100,due:0,own:0,
+     cart:{},inv:{}, // boxes being chosen; candies held as {id:{n,price,lost}}
+     candy:null,stock:0,price:0,ads:0,adsLeft:0,qty:1,pick:'cb',adPick:5,market:false,
+     log:[],notes:[],interest:0,sold:0,rev:0,spent:0,adSpent:0,trips:0,tears:0,lost:0,missed:0,given:0,best:null,borrowed:0};
+}
+const say=(t,bad)=>G.notes.push({t,bad:!!bad});
+
+function borrow(){
+  const L=G.P.loan;
+  if(G.debt>0){const nr=raise(T.topUpX);say(`You borrowed ${usd(L)} while still in debt. Your daily rate went from ${rp(G.rate)} to ${rp(nr)} on everything you owe.`,true);G.rate=nr}
+  else{G.due=nextMonth(G.day,T.term);say(`You borrowed ${usd(L)} at ${rp(G.rate)} a day. It is due ${fmtD(G.due,{month:'long',day:'numeric'})}.`)}
+  G.cash=cents(G.cash+L);G.debt+=L;G.borrowed+=L;
+}
+const rateCap=()=>Math.max(T.capMin,T.capX*G.P.rate/100);
+const raise=x=>Math.max(G.rate*x,G.rate+.001);
+const canBorrow=()=>!(G.debt>0)||raise(T.topUpX)<=rateCap()+1e-9;
+function pay(a){
+  const owe=cents(G.debt);a=Math.min(cents(a),G.cash,owe);if(!(a>0))return;
+  G.cash=cents(G.cash-a);G.debt=a>=owe?0:G.debt-a;
+  say(G.debt?`You paid ${usd(a)} toward the loan. ${usd(G.debt)} is left.`:`You paid ${usd(a)}. The loan is fully repaid.`);
+}
+/* advance one day. Returns true when something happened that should stop a fast-forward */
+function step(){
+  if(G.day>=cal.e){finish();return true}
+  G.day++;G.level++;let stop=false;
+  if(G.debt>0){
+    const i=G.debt*G.rate;G.debt+=i;G.interest+=i;
+    if(G.day>=G.due){
+      const owe=cents(G.debt);stop=true;
+      if(G.cash>=owe){G.cash=cents(G.cash-owe);G.debt=0;say(`Loan due today: ${usd(owe)} was paid automatically from your cash. You are debt free.`)}
+      else{const o=G.rate;G.rate=Math.max(o,Math.min(rateCap(),raise(T.missX)));G.missed++;G.due=nextMonth(G.day);
+        say(`Missed payment. You owed ${usd(owe)} but had ${usd(G.cash)}. ${G.rate>o?`Your daily rate rose from ${rp(o)} to ${rp(G.rate)}.`:`Your daily rate stays at its maximum, ${rp(o)}.`} Next due date: ${fmtD(G.due,{month:'long',day:'numeric'})}.`,true)}
+    }
+  }
+  const off=closed(G.day),e={d:G.day,t:'',s:0,r:0};
+  if(G.phase==='market'){
+    if(off)e.t=off+', closed';
+    else{
+      let k=0,r=0;e.by={};
+      for(const c of held()){const it=G.inv[c],x=draw(it.n,chance(c,it.price,G.ads,G.day));if(x){e.by[c]=x;it.n-=x;k+=x;r+=x*it.price}}
+      e.s=k;e.r=cents(r);e.m=1;e.t=`${k} sold`;
+      G.stock-=k;G.cash=cents(G.cash+e.r);G.sold+=k;G.rev=cents(G.rev+e.r);
+      if(!G.best||k>G.best.s)G.best={s:k,d:G.day,r:e.r};
+      if(!G.stock){G.phase='out';stop=true}
+    }
+  }else if(G.phase==='campaign'){
+    if(off)e.t=off+', closed';
+    else{G.adsLeft--;G.ads++;e.t='Advertising';if(!G.adsLeft){G.phase='market';stop=true;say(`Campaign finished after ${plural(G.ads,'day')} of ads. You open on the next school day.`)}}
+  }else if(G.phase==='carry'){
+    if(off)e.t=off+', closed';
+    else{
+      G.trips++;G.phase='arrived';stop=true;
+      G.torn=Math.random()*100<G.P.tear;G.dropped=0;
+      const fresh=k=>G.inv[k].fresh??G.inv[k].n; // only this delivery is at risk
+      G.came=held().reduce((s,k)=>s+fresh(k),0);
+      if(G.torn){
+        G.tears++;
+        for(const k of held()){const it=G.inv[k],f=fresh(k);if(!f)continue;const x=Math.max(1,Math.round(f*(T.tornMin+Math.random()*(T.tornMax-T.tornMin))));it.lost+=x;it.n-=x;G.dropped+=x}
+        G.stock-=G.dropped;G.lost+=G.dropped;
+      }
+      for(const k of held())G.inv[k].fresh=0;
+      e.t=G.torn?`Box tore, ${G.dropped} lost`:'Box arrived intact';
+    }
+  }else e.t=off?off:({buy:'Shopping day',price:'Pricing day',ads:'Planning ads',out:'Out of stock',idle:'Not selling'}[G.phase]||'');
+  G.log.push(e);
+  return stop;
+}
+function run(n){G.notes=[];for(let i=0;i<n;i++)if(step())break}
+function toOpenDay(){G.notes=[];for(let i=0;i<40;i++){if(step()||!closed(G.day))break}}
+function finish(){
+  G.phase='end';G.finalDebt=cents(G.debt);G.net=cents(G.cash-G.finalDebt);
+}
+
+/* ---------- actions ---------- */
+const act={
+  start(){saveMsg='';newGame();music.start()},
+  cont(){music.start();playing=true},
+  loan(){G.notes=[];G.start='loan';borrow();G.phase='buy';step()},
+  self(){G.notes=[];G.start='cash';G.cash=G.own=G.P.cash;say(`You put in ${usd(G.own)} of your own money.`);G.phase='buy';step()},
+  qty(v){const [k,s]=v.split(':'),q=G.cart[k]||0,m=q+room(k);G.cart[k]=Math.max(0,s==='max'?m:Math.min(m,q+ +s))},
+  buy(){
+    const ks=Object.keys(C).filter(k=>G.cart[k]>0),cost=cartCost();if(!cost||cost>G.cash)return;
+    G.cash=cents(G.cash-cost);G.spent+=cost;G.ads=0;G.market=false;
+    const kept=G.stock>0?G.inv:{}; // candy that survived a torn box stays at the stall
+    G.stock+=cartN()*T.perBox;
+    G.inv={...kept,...Object.fromEntries(ks.map(k=>{const a=G.cart[k]*T.perBox,o=kept[k];return [k,o?{...o,n:o.n+a,fresh:a}:{n:a,price:Math.round(unit(k)*1.5*20)/20,lost:0,fresh:a}]}))};
+    G.candy=ks[0];G.price=G.inv[ks[0]].price; // only read by saves opened in the one-candy version
+    const n={t:`You bought ${list(ks.map(k=>`${plural(G.cart[k],'box','boxes')} of ${C[k].many}`))} for ${usd(cost)}.`};
+    G.cart={};
+    G.phase='carry';run(1);G.notes.unshift(n);
+  },
+  toPrice(){G.phase='price';run(1)},
+  price(v){const [k,s]=v.split(':'),it=G.inv[k];it.price=Math.max(.05,Math.min(99,cents(it.price+ +s)))},
+  setPrice(){G.phase='ads';run(1)},
+  ad(v){G.adPick=Math.max(1,Math.min(T.maxAds,G.adPick+ +v))},
+  launch(){
+    const cost=G.adPick*T.adCost;if(cost>G.cash)return;
+    G.cash=cents(G.cash-cost);G.adSpent=(G.adSpent||0)+cost;
+    const n={t:`You paid ${usd(cost)} for ${plural(G.adPick,'day')} of ads.`};
+    G.phase='campaign';G.adsLeft=G.adPick;run(1);G.notes.unshift(n);
+  },
+  moreAds(){G.phase='ads';G.market=true;G.notes=[]},
+  noAds(){G.phase='market';G.market=false;G.notes=[]},
+  day(){run(1)}, open(){toOpenDay()}, five(){run(7)}, toEnd(){run(400)},
+  give(){const k=G.stock;G.given+=k;G.stock=0;G.inv={};G.phase='out';G.notes=[];say(`You gave away your last ${k===1?'candy':plural(k,'candy','candies')}. No money came in for ${k===1?'it':'them'}.`)},
+  shop(){G.phase='buy';G.cart={};run(1)},
+  quitYear(){G.phase='idle';G.notes=[];for(let i=0;i<400&&G.phase!=='end';i++)step()},
+  borrow(){G.notes=[];borrow()},
+  payAll(){G.notes=[];pay(G.debt)},
+  paySome(){G.notes=[];pay(+$('payamt').value)},
+  score(){addScore()},
+  title(){G=null;pull()}
+};
+
+/* ---------- leaderboard ----------
+   On the web, scores go to /api/scores (Postgres). Opened as a Claude artifact, they go to the
+   artifact's own storage, one document per player at scores/<user id>.
+   Every score is also kept in this browser, so the board works when the shared one is unavailable. */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const num=x=>Number.isFinite(+x)?+x:0;
+let mine=load('candy.scores',[]),nick=load('candy.nick',''),shared=[],db=null,uid=null,online=false,lastId=null,saveMsg='';
+if(!Array.isArray(mine))mine=[];
+const top=(a,n=10)=>[...new Map(a.filter(e=>e&&e.id).map(e=>[e.id,e])).values()].sort((x,y)=>num(y.cash)-num(x.cash)||num(y.sold)-num(x.sold)).slice(0,n);
+const custom=P=>['cash','loan','rate','tear','wknd'].some(k=>P[k]!==DEF[k]);
+let chain=Promise.resolve();
+const sync=()=>chain=chain.catch(()=>{}).then(async()=>{
+  if(!db||!uid)throw 0;
+  const ref=db.doc('scores/'+uid),sn=await ref.get();
+  if(sn.metadata?.fromCache)throw 0;
+  const old=sn.exists?sn.data().years||[]:[],own=mine.filter(e=>!e.u||e.u===uid).map(({u,...e})=>e),all=top([...old,...own]);
+  if(all.map(e=>e.id).join()!==old.map(e=>e.id).join())await ref.set({years:all});
+  mine=mine.map(e=>({...e,u:e.u||uid}));save('candy.scores',mine);
+});
+const web=!window.claude&&/^http/.test(location.protocol);
+const show=L=>{online=true;shared=Array.isArray(L)?L:[];homeOnly()};
+async function pull(){
+  if(!web)return;
+  try{const q=await fetch('/api/scores');if(!q.ok)throw 0;show((await q.json()).scores)}catch{online=false;homeOnly()}
+}
+/* sent: true once the server has it, 'no' if the server refused it for good */
+const mark=(id,sent)=>{mine=mine.map(e=>e.id===id?{...e,sent}:e);save('candy.scores',mine)};
+async function send({id,name,cash,sold,ripped,custom}){
+  const q=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name,cash,sold,ripped,custom})});
+  const j=await q.json().catch(()=>({}));
+  if(q.ok){mark(id,true);show(j.scores);return}
+  if(q.status===400)mark(id,'no');
+  throw Object.assign(new Error('score not saved'),{code:j.error});
+}
+async function resend(){for(const e of mine.filter(e=>!e.sent))try{await send(e)}catch(x){if(!x.code||x.code==='busy'||x.code==='unavailable')return}}
+async function addScore(){
+  const v=nick.trim().slice(0,12);
+  if(!v){saveMsg='Type a nickname first.';return}
+  save('candy.nick',v);
+  const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:v,cash:G.net,sold:G.sold,ripped:G.tears,custom:custom(G.P)};
+  mine=[...mine,e];save('candy.scores',mine);G.scored=lastId=e.id;saveMsg='';
+  if(web){
+    const g=G;
+    try{await send(e)}catch(x){
+      if(x.code==='name'){mine=mine.filter(m=>m.id!==e.id);save('candy.scores',mine);g.scored=lastId=null;saveMsg='That nickname is not allowed. Try another one.'}
+      else saveMsg=x.code==='invalid'?'Saved in this browser only. The shared leaderboard did not accept this score.':'Saved in this browser. The shared leaderboard is unavailable, so the game will try again next time you open it.';
+      if(G===g)render();
+    }
+    return;
+  }
+  if(!db)return;
+  try{await sync()}catch{saveMsg='Saved in this browser only. The shared leaderboard did not accept it.';render()}
+}
+function board(){
+  const L=top([...shared,...mine]);
+  return `<section class="card" aria-labelledby="lbh"><h3 id="lbh">Leaderboard</h3>${L.length?`<table id="board"><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Cash</th><th scope="col">Candies sold</th><th scope="col">Boxes ripped</th></tr></thead><tbody>${L.map((e,i)=>`<tr class="${e.id===lastId?'me':''}"><td>${i+1}</td><td>${esc(String(e.name||'Player').slice(0,12))}${e.custom?'<small>custom</small>':''}</td><td>${usd(num(e.cash))}</td><td>${num(e.sold).toLocaleString('en-US')}</td><td>${num(e.ripped).toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Finish a year to take first place.</p>'}<p class="quiet">Cash after paying off any loan.${L.some(e=>e.custom)?' “Custom” means changed settings.':''} ${online?'Everyone sees this board.':'Saved in this browser.'}</p></section>`;
+}
+const scoreForm=()=>G.scored?`<p class="note" role="status">${saveMsg||'Your year is on the leaderboard list.'}</p>`:
+  `<h3>Save your score</h3><div class="row"><label for="nick">Nickname</label><input id="nick" type="text" maxlength="12" autocomplete="off" value="${esc(nick)}">${B('score','Add to leaderboard',{cls:'go'})}</div><p class="quiet">Use a nickname, not your full name.</p>${saveMsg?`<p class="err" role="alert">${saveMsg}</p>`:''}`;
+$('app').addEventListener('input',e=>{if(e.target.id==='nick')nick=e.target.value});
+$('app').addEventListener('keydown',e=>{if(e.target.id==='nick'&&e.key==='Enter')$('b-score').click()});
+const homeOnly=()=>{if($('lb').open)$('lbbody').innerHTML=board();if(booted&&(!playing||!G))render()};
+$('openlb').onclick=()=>{$('lbbody').innerHTML=board();$('lb').showModal();pull();$('lb').scrollTop=0};
+$('lb').addEventListener('close',()=>{$('lbbody').innerHTML=''});
+if(web)pull().then(resend);
+(async()=>{
+  const cl=window.claude;if(!cl?.use)return;
+  try{
+    const [d,u]=await Promise.all([cl.use('db'),cl.use('user')]);if(!d)return;
+    d.collection('scores').onSnapshot(q=>{online=true;shared=q.docs.flatMap(x=>{const y=x.data().years;return Array.isArray(y)?y:[]});homeOnly()},()=>{online=false;homeOnly()});
+    if(u){uid=await u.id();db=uid?d:null;if(db&&mine.length)sync().catch(()=>{})}
+  }catch{}
+})();
+
+/* ---------- views ---------- */
+const B=(a,label,o={})=>`<button type="button" id="b-${a}${o.v??''}" data-a="${a}" ${o.v!=null?`data-v="${o.v}"`:''} ${o.off?'disabled':''} ${o.cls?`class="${o.cls}"`:''} ${o.aria?`aria-label="${o.aria}"`:''} ${o.on!=null?`aria-pressed="${o.on}"`:''}>${label}</button>`;
+const oddsRows=a=>`<div class="odds">${a.map(([l,p])=>`<div><span>${l}</span><i style="width:${Math.min(100,p/.5*100)}%"></i><b>${pct(p)}</b></div>`).join('')}</div>`;
+const mood=(kind,n)=>{const s=season(kind,n),m=fmtD(n,{month:'long'}),w=kind==='choc'?'Chocolate':'Sour straws',v=kind==='choc'?'sells':'sell';return `${w} ${v} ${s>=1?'very well':s>=.8?'steadily':'slowly'} in ${m}.`};
+const moods=n=>[...new Set(held().map(k=>C[k].kind))].map(x=>mood(x,n)).join(' ');
+const expected=(ads,n)=>held().reduce((s,k)=>s+chance(k,G.inv[k].price,ads,n)*G.inv[k].n,0);
+function priceTalk(k){
+  const r=G.inv[k].price/unit(k),L=T.limit0+T.limitAd*adPow(G.ads);
+  if(G.phase==='market'&&r>=1.03)return r<=L*.8?'Your ads support this price.':r<=L?'A stretch for the ads you have run.':'Too expensive for the ads you have run.';
+  return r<.6?'So cheap that kids get suspicious.':r<.93?'A bargain, sold at a loss.':r<.995?'Just below cost. Sells fastest.':r<1.03?'About break-even. Sells fast.':r<=T.limit0?'A fair markup. A short campaign is enough.':r<=T.limit0+T.limitAd*adPow(T.maxAds)?'A steep markup. Needs a longer campaign.':'Probably too expensive, even with 7 ad days.';
+}
+const stepper=(a,label,steps,pre='')=>`<div class="row">${steps.filter(s=>s[0]<0).map(s=>B(a,s[1],{v:pre+s[0],aria:s[2],off:s[3]})).join('')}<span class="num big">${label}</span>${steps.filter(s=>s[0]>0).map(s=>B(a,s[1],{v:pre+s[0],aria:s[2],off:s[3]})).join('')}</div>`;
+const priceStep=k=>stepper('price',usd(G.inv[k].price),[[-.25,'−25¢','Lower','25'],[-.05,'−5¢','Lower','5'],[.05,'+5¢','Raise','5'],[.25,'+25¢','Raise','25']].map(([d,l,w,c])=>[d,l,`${w} ${C[k].name} price ${c} cents`]),k+':');
+const nextOpen=(n,k=1)=>{let d=n;while(k){d++;if(!closed(d))k--}return d};
+
+const V={
+  fund(){const P=G.P,o=P.loan*(1+P.rate/100)**(nextMonth(G.day,T.term)-G.day);return `<h2>How will you pay for your first candy?</h2>
+    <p>You need money to stock your stall.</p>
+    <div class="choices">
+    ${B('loan',`<b>Take a loan of ${usd(P.loan)}</b><small>${rp(P.rate/100)} interest a day. Due ${fmtD(nextMonth(G.day,T.term),{month:'long',day:'numeric'})}: about ${usd(o)}.</small>`)}
+    ${B('self',`<b>Use ${usd(P.cash)} of your own</b><small>Less candy, but nothing to pay back.</small>`)}
+    </div>`},
+  buy(){
+    const n=cartN(),cost=cartCost(),over=cost>G.cash,broke=G.cash<cheapest;
+    return `<h2>Choose your candy</h2>
+    ${broke?`<p class="note bad">You have ${usd(G.cash)}, and the cheapest box costs ${usd(cheapest)}. ${canBorrow()?(G.stock?'Borrow, or sell what you have.':'Borrow to keep going, or stop here.'):'The lender will not lend you more.'}</p>`:''}
+    ${G.stock?`<p>You still have ${list(held().map(k=>count(k,G.inv[k].n)))}. Only the new delivery can tear.</p>`:''}
+    <p>${T.perBox} candies per box. Mix any kinds you can afford. ${mood('choc',G.day)} ${mood('sour',G.day)}</p>
+    <div class="choices">${Object.entries(C).map(([k,x])=>{const q=G.cart[k]||0,r=room(k);return `<div class="pick ${q?'on':''}" role="group" aria-label="${x.name}"><div><b>${x.name}</b><small>${x.tier}. ${usd(x.box)} a box, ${usd(unit(k))} each.</small></div><div class="row">${B('qty','−1',{v:k+':-1',off:!q,aria:`One box fewer of ${x.name}`})}<span class="num big">${q}</span>${B('qty','+1',{v:k+':1',off:r<1,aria:`One box more of ${x.name}`})}${B('qty','Max',{v:k+':max',off:r<1,aria:`As many boxes of ${x.name} as you can afford`})}</div></div>`}).join('')}</div>
+    <p class="quiet">At the same markup, premium earns more per sale, but slightly fewer kids buy it.</p>
+    <p>${!n?`No boxes chosen yet. You have ${usd(G.cash)} to spend.`:over?`These boxes cost ${usd(cost)}, but you have ${usd(G.cash)}.`:`${plural(n,'box','boxes')}, ${plural(n*T.perBox,'candy','candies')} for ${usd(cost)}. You keep ${usd(G.cash-cost)}.`}</p>
+    <div class="row">${B('buy',broke||over?'Not enough cash':n?`Buy for ${usd(cost)}`:'Add a box to buy',{cls:'go',off:!n||over})}${broke&&canBorrow()?B('borrow',`Borrow ${usd(G.P.loan)}`):''}${G.stock?B('toPrice','Skip and set a price'):G.trips?B('quitYear','Stop selling and finish the year'):broke&&!canBorrow()?B('quitYear','Finish the year'):''}</div>`},
+  carry(){return `<h2>The candy waits at home</h2><p>School is closed today (${closed(G.day).toLowerCase()==='weekend'?'weekend':closed(G.day)}).</p><div class="row">${B('open','Go to the next school day',{cls:'go'})}</div>`},
+  arrived(){const left=G.stock,came=G.came??left,broke=G.cash<cheapest;return G.torn?
+    `<h2>The box tore!</h2><p>${plural(G.dropped,'candy','candies')} lost. You have ${left} left.</p><h3>Your real break-even prices</h3><dl>${held().map(k=>{const it=G.inv[k];return `<dt>${C[k].name}, ${it.lost} lost</dt><dd>${usd(unit(k))} to ${usd(unit(k)*(it.n+it.lost)/it.n)}</dd>`}).join('')}</dl><p class="quiet">There was a ${G.P.tear}% chance of this.</p>
+    <p>${broke?`You have ${usd(G.cash)}, and the cheapest box costs ${usd(cheapest)}.`:`Sell what's left, or spend some of your ${usd(G.cash)} on more. Restocking takes extra days, and the new delivery could tear too.`}</p>
+    <div class="row">${B('toPrice','Next day: set a price',{cls:'go'})}${B('shop','Buy more candy',{off:broke})}${broke&&canBorrow()?B('borrow',`Borrow ${usd(G.P.loan)}`):''}</div>`:
+    `<h2>The box made it</h2><p>All ${came} candies arrived intact.${left>came?` You now have ${left}.`:''}</p><p class="quiet">There was a ${100-G.P.tear}% chance of this.</p>${B('toPrice','Next day: set a price',{cls:'go'})}`},
+  price(){const d=G.day,ks=held();return `<h2>Set your ${ks.length>1?'prices':'price'}</h2>
+    ${G.P.odds?`<p>The bars show the chance that one candy sells on a market day, based on this month's demand.</p>`:''}
+    ${ks.map(k=>{const pr=G.inv[k].price,u=unit(k);return `<div class="kind"><h3>${C[k].name}</h3><p>Each one cost you ${usd(u)}.</p>${priceStep(k)}
+    <p class="note">${priceTalk(k)} You ${pr>=u?'earn':'lose'} ${usd(Math.abs(pr-u))} per sale.</p>
+    ${G.P.odds?oddsRows([1,2,3,5,7].map(a=>[plural(a,'ad day'),chance(k,pr,a,d)])):''}</div>`}).join('')}
+    ${B('setPrice',ks.length>1?'Set these prices':`Charge ${usd(G.inv[ks[0]].price)}`,{cls:'go'})}`},
+  ads(){const o=nextOpen(G.day,G.adPick+1),end=o>cal.e,a=G.ads+G.adPick,cost=G.adPick*T.adCost,over=cost>G.cash,poor=G.cash<T.adCost;return `<h2>${G.market?'Advertise some more?':'Plan your advertising'}</h2>
+    <p>Pick 1 to ${T.maxAds} school days. Each day costs ${usd(T.adCost)} and covers every candy at your stall. More ads mean more sales and support a higher price, but you can't sell until they end, and loan interest keeps growing.${G.ads?` You already have ${plural(G.ads,'ad day')} behind this stock.`:''}</p>
+    ${stepper('ad',plural(G.adPick,'day'),[[-1,'−1','One day fewer',G.adPick<=1],[1,'+1','One day more',G.adPick>=T.maxAds||cost+T.adCost>G.cash]])}
+    <p>${poor?`You have ${usd(G.cash)}, not enough for a day of ads.`:over?`This campaign costs ${usd(cost)}, but you have ${usd(G.cash)}.`:`This campaign costs ${usd(cost)}. You keep ${usd(G.cash-cost)}.`}</p>
+    <p class="note">${end?'This runs past the end of the school year.':`First selling day: ${fmtD(o,{weekday:'long',month:'long',day:'numeric'})}.${G.P.odds?` ${held().map(k=>`${C[k].name}: ${pct(chance(k,G.inv[k].price,a,o))} chance each.`).join(' ')} Expect to sell about ${Math.round(expected(a,o))} of ${G.stock}.`:''} ${moods(o)}`}</p>
+    <div class="row">${B('launch',over?'Not enough cash':`Advertise for ${plural(G.adPick,'day')}`,{cls:poor?'':'go',off:end||over})}${G.market?B('noAds','Back to the market'):poor?B('noAds','Sell without ads',{cls:'go'}):end?B('quitYear','Finish the year'):''}</div>`},
+  campaign(){const off=closed(G.day);return `<h2>${off?'School is closed':'Getting the word out'}</h2><p>${off?`${off}.`:'You put up posters and tell friends.'} ${plural(G.adsLeft,'ad day')} to go.</p><div class="row">${B('day','Next day',{cls:'go'})}${B('toEnd','Skip to the end of the campaign')}</div>`},
+  market(){
+    const l=G.log.at(-1),off=closed(G.day),n=nextOpen(G.day),ks=held(),by=Object.entries(l?.by||{});
+    return `<h2>${off?'The market is closed':l?.m?(l.s?`You sold ${l.s} today`:'No sales today'):'Ready to open'}</h2>
+    <p>${off?`${off}. No sales today.`:l?.m?`${by.length>1?`${list(by.map(([k,x])=>count(k,x)))}. `:''}That brought in ${usd(l.r)}.`:'Your stall is set up.'} You have ${list(ks.map(k=>count(k,G.inv[k].n)))} left. ${moods(G.day)}</p>
+    ${G.cash<=0?`<p class="note bad">You are out of cash. Wait for sales, or borrow.</p>`:''}
+    <div class="row">${B('day','Next day',{cls:'go'})}${B('open','Next market day')}${B('five','Run one week')}</div>
+    ${ks.map(k=>{const it=G.inv[k],p=n<=cal.e?chance(k,it.price,G.ads,n):0;return `<div class="kind"><h3>${C[k].name} price</h3>${priceStep(k)}
+    <p class="note">${priceTalk(k)}${G.P.odds&&p?` Next market day: ${pct(p)} chance per candy, about ${Math.round(p*it.n)} of ${it.n}.`:''}</p></div>`}).join('')}
+    <div class="row">${B('moreAds','Advertise some more')}${B('give',`Give away the last ${G.stock} and restock`)}</div>`},
+  out(){return `<h2>You are out of candy</h2>
+    <p>${G.log.at(-1)?.s?`Your last ${G.log.at(-1).s} sold today for ${usd(G.log.at(-1).r)}. `:''}You have ${usd(G.cash)} in cash${G.debt?` and owe ${usd(G.debt)}`:''}. ${G.cash<cheapest?`The cheapest box costs ${usd(cheapest)}, so you need ${canBorrow()?'a loan':'money you cannot get'} to continue.`:'Do you want to buy more?'}</p>
+    <p class="quiet">${cal.e-G.day>0?plural(cal.e-G.day,'day'):'No days'} left in the school year. Restocking takes at least five.</p>
+    <div class="row">${B('shop','Buy more candy',{cls:'go',off:G.cash<cheapest})}${canBorrow()?B('borrow',`Borrow ${usd(G.P.loan)}${G.debt?`: rate goes ${rp(G.rate)} to ${rp(raise(T.topUpX))}`:` at ${rp(G.rate)} a day`}`):''}${B('quitYear','Stop selling and finish the year')}</div>`},
+  end(){const made=cents(G.net-G.own);return `<h2>${made>0?`You made ${usd(made)} this year`:made<0?`You lost ${usd(-made)} this year`:'You broke even'}</h2>
+    <p>The school year ended on ${fmtD(G.day)}. ${G.finalDebt?`Your remaining loan of ${usd(G.finalDebt)} comes out of your cash.`:'You finished with no debt.'}${G.stock?` The ${G.stock} candies you still had are worth nothing now.`:''}</p>
+    <dl><dt>Cash on the last day</dt><dd>${usd(G.cash)}</dd><dt>Loan still owed</dt><dd>${usd(G.finalDebt)}</dd><dt>Your own money put in</dt><dd>${usd(G.own)}</dd><dt>Candies sold</dt><dd>${G.sold.toLocaleString('en-US')}</dd><dt>Sales income</dt><dd>${usd(G.rev)}</dd><dt>Spent on candy</dt><dd>${usd(G.spent)}</dd><dt>Spent on ads</dt><dd>${usd(G.adSpent||0)}</dd><dt>Interest charged</dt><dd>${usd(G.interest)}</dd><dt>Missed payments</dt><dd>${G.missed}</dd><dt>Torn boxes</dt><dd>${G.tears} of ${plural(G.trips,'trip')}, ${G.lost} lost</dd>${G.best?`<dt>Best day</dt><dd>${short(G.best.d)}, ${G.best.s} sold</dd>`:''}</dl>
+    ${scoreForm()}
+    <div class="row">${B('start','Play again',{cls:G.scored?'go':''})}${B('title','See the leaderboard')}</div>`}
+};
+function lender(){
+  const D=G.debt>0,nr=raise(T.topUpX);
+  return `<section class="card" aria-label="Lender"><h3>Lender</h3>${D?`<dl><dt>You owe</dt><dd>${usd(G.debt)}</dd><dt>Daily rate</dt><dd>${rp(G.rate)}</dd><dt>Added tomorrow</dt><dd>${usd(G.debt*G.rate)}</dd><dt>Paid automatically</dt><dd>${short(G.due)}</dd></dl>
+    <div class="row"><label for="payamt">Pay $</label><input type="number" id="payamt" min="0" step="1" value="${Math.floor(Math.min(G.cash,G.debt))}">${B('paySome','Pay now',{off:G.cash<=0})}${B('payAll','Pay it all',{off:G.cash<cents(G.debt)})}</div>
+    ${canBorrow()?`<p>Borrowing again raises the rate on your whole debt from <b>${rp(G.rate)}</b> to <b>${rp(nr)}</b> a day.</p>${B('borrow',`Borrow ${usd(G.P.loan)} more`)}`:`<p>The lender will not lend you more.</p>`}`
+   :`<p>You owe nothing. You can borrow ${usd(G.P.loan)} at ${rp(G.rate)} a day, due in ${plural(T.term,'month')}.</p>${B('borrow',`Borrow ${usd(G.P.loan)}`)}`}</section>`;
+}
+function feed(){
+  const L=G.log.slice(-10).reverse();
+  return `<section class="card" aria-label="Last 10 days"><h3>Last 10 days</h3>${L.length?`<ul id="feed">${L.map(e=>`<li><span>${fmtD(e.d,{weekday:'short',month:'short',day:'numeric'}).replace(',','')}</span><span>${e.t}</span><span>${e.m?'+'+usd(e.r):''}</span></li>`).join('')}</ul>`:'<p>Nothing yet.</p>'}<p class="quiet">${G.sold.toLocaleString('en-US')} sold so far this year for ${usd(G.rev)}.</p></section>`;
+}
+const level2=()=>G.level>=2;
+function render(focusMain){
+  const id=document.activeElement?.id,app=$('app');
+  $('stats').hidden=$('openlb').hidden=!G||!playing;$('lock').hidden=$('quit').hidden=!G||G.phase==='end';
+  if(!G||!playing){
+    app.className='play home';
+    app.innerHTML=`<section class="card"><h2>Sell candy. Survive the school year.</h2>
+    <p>Run a stall at the school market from September to May. Each level is one day, and chance decides what sells.</p>
+    <div class="row">${G&&G.phase!=='end'?B('cont',`Continue from ${fmtD(G.day,{month:'long',day:'numeric'})}`,{cls:'go'}):''}${B('start','Start a new school year',{cls:G&&G.phase!=='end'?'':'go'})}</div></section>${board()}`;
+  }else{
+    $('stats').innerHTML=[[short(G.day),`Level ${G.level}, ${dt(G.day).getUTCFullYear()}`],[usd(G.cash),'Cash'],[usd(G.debt),G.debt?`Owed at ${rp(G.rate)} a day`:'Owed'],...(level2()?[[G.stock.toLocaleString('en-US'),held().length===1?C[held()[0]].many:'Candy in stock']]:[])].map(([a,b])=>`<div><span class="num">${a}</span>${b}</div>`).join('');
+    app.className=level2()&&G.phase!=='end'?'play':'';
+    app.innerHTML=`<section class="card" id="main" tabindex="-1" style="outline:0"><p class="when">Level ${G.level}: ${fmtD(G.day)}</p>${G.phase==='end'?'':G.notes.map(n=>`<p class="note ${n.bad?'bad':''}" role="status">${n.t}</p>`).join('')}${V[G.phase]()}</section>`+(level2()&&G.phase!=='end'?`<div class="side">${lender()}${feed()}</div>`:'');
+  }
+  const f=id&&$(id);
+  if(f&&!f.disabled&&!focusMain)f.focus({preventScroll:true});
+  else if(focusMain&&$('main')){$('main').focus({preventScroll:true});if($('main').getBoundingClientRect().top<0)scrollTo(0,0)}
+  save('candy.game',G);
+}
+$('app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,ph=G?.phase;
+  if(a==='start')playing=true;
+  act[a](b.dataset.v);
+  if(a==='title')playing=false;
+  render(!G||ph!==G.phase||a==='cont'||a==='start');
+});
+
+/* ---------- settings ---------- */
+const F=['cash','loan','rate'];
+function labels(){
+  $('volv').textContent=$('vol').value+'%';
+  $('tearv').textContent=`${$('tear').value}% tears, ${100-$('tear').value}% intact`;
+  const r=+$('rate').value/100,l=+$('loan').value;
+  $('ratev').textContent=r>=0&&l>0?`After ${plural(T.term,'month')}, ${usd(l)} grows to about ${usd(l*(1+r)**Math.round(T.term*30.4))}.`:'';
+}
+function fill(v){for(const k of [...F,'tear','vol'])$(k).value=v[k];$('wknd').checked=v.wknd;$('odds').checked=v.odds;$('err').textContent='';labels()}
+function openSet(){fill(S);$('quit').textContent='Abandon this game';$('set').showModal()}
+const setVol=v=>{S.vol=v;save('candy.settings',S);music.vol();$('mute').textContent=v?'Music: on':'Music: off'};
+$('openset').onclick=openSet;
+$('setform').addEventListener('input',e=>{labels();if(e.target.id==='vol'){setVol(+$('vol').value);music.start()}});
+$('defs').onclick=()=>fill({...DEF,vol:S.vol});
+$('setform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const n={...S,...Object.fromEntries(F.map(k=>[k,$(k).value===''?NaN:+$(k).value])),tear:+$('tear').value,wknd:$('wknd').checked,odds:$('odds').checked};
+  const er=!(n.cash>=30&&n.cash<=500)?'Starting cash must be between $30 and $500.':!(n.loan>=2*n.cash&&n.loan<=5000)?`The loan must be between ${usd(2*n.cash)} and $5,000.00.`:!(n.rate>=0&&n.rate<=5)?'The daily rate must be between 0% and 5%.':'';
+  if(er){$('err').textContent=er;return}
+  S=n;save('candy.settings',S);$('set').close();render();
+});
+$('quit').onclick=()=>{const q=$('quit');if(q.textContent.startsWith('Aban')){q.textContent='Click again to abandon it';return}G=null;playing=false;$('set').close();render()};
+$('mute').onclick=()=>{if(S.vol){S.last=S.vol;setVol(0)}else{setVol(S.last||DEF.vol);music.start()}};
+
+/* ---------- music: an original loop, synthesised live ---------- */
+const music=(()=>{
+  let ac,out,t,i=0;
+  const hz=m=>440*2**((m-69)/12),st=60/104/2;
+  const ch=[[48,64,67,72],[45,60,64,69],[41,60,65,69],[43,59,62,67]];
+  const mel=[76,0,79,76,0,74,72,0, 72,0,76,72,0,69,67,0, 69,0,72,74,0,72,69,0, 71,0,74,79,0,76,74,0];
+  const note=(m,at,len,type,g)=>{const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=hz(m);v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(g,at+.012);v.gain.exponentialRampToValueAtTime(.0008,at+len);o.connect(v).connect(out);o.start(at);o.stop(at+len+.02)};
+  const tick=()=>{if(ac.state!=='running')return;if(t<ac.currentTime)t=ac.currentTime+.05;
+    while(t<ac.currentTime+.5){const c=ch[(i>>3)%4],k=i%8,rest=(i>>5)%4===3;
+      if(k===0||k===5)note(c[0]-(k?0:12)+12,t,.45,'triangle',.3);
+      if(k%2)for(const m of c.slice(1))note(m,t,.16,'triangle',.07);
+      const m=mel[i%32];if(m&&!(rest&&k>3))note(m+((i>>5)%2&&k===3?-5:0),t,.34,'square',.05);
+      t+=st*(k%2?.88:1.12);i++}};
+  const vol=()=>{if(out)out.gain.setTargetAtTime((S.vol/100)**1.6*.9,ac.currentTime,.05)};
+  return{vol,start(){if(!S.vol)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=0;const lp=ac.createBiquadFilter();lp.frequency.value=2600;out.connect(lp).connect(ac.destination);t=ac.currentTime+.1;setInterval(tick,120)}
+    ac.resume().catch(()=>{});vol()}catch{}},hide(h){if(ac)(h?ac.suspend():ac.resume()).catch(()=>{})}};
+})();
+document.addEventListener('visibilitychange',()=>music.hide(document.hidden));
+
+/* ---------- boot ---------- */
+function boot(d){
+  if(d?.G){G=d.G;playing=d.playing}
+  if(G){if(V[G.phase]&&G.P)cal=calendar(G.y);else G=null}
+  // a year started under the earlier 0.5% default, with nothing borrowed yet, takes the current rate
+  if(G&&G.phase==='fund'&&!G.P.v&&G.P.rate===.5){G.P.rate=S.rate;G.P.v=2;G.rate=S.rate/100}
+  if(G)G.adPick=Math.min(G.adPick,T.maxAds);
+  // a year saved when only one kind could be sold at a time
+  if(G&&!G.inv){
+    G.inv=G.stock>0&&C[G.candy]?{[G.candy]:{n:G.stock,price:G.price,lost:G.phase==='arrived'?G.dropped||0:0}}:{};
+    G.cart=G.phase==='buy'?{[G.pick||'cb']:G.qty||1}:{};
+  }
+  if(!G)playing=false;
+  $('mute').textContent=S.vol?'Music: on':'Music: off';
+  booted=true;render();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({G,playing}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body>
+</html>
